@@ -1,0 +1,16 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: postgres16
+    environment:
+      POSTGRES_USER: eduardo
+      POSTGRES_PASSWORD: Admin1234567
+      POSTGRES_DB: airflow  
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./postgres-data:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d
+    restart: unless-stopped

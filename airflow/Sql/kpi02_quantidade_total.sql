@@ -1,0 +1,1 @@
+SELECT SUM(quantidade) AS quantidade_total_vendida FROM fato_vendas;

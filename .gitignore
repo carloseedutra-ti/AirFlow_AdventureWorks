@@ -1,0 +1,20 @@
+# Python cache
+__pycache__/
+*.pyc
+
+#AdventureWorks Database Backup
+sqlserver/backup/*.bak
+
+
+# Airflow runtime
+airflow/logs/
+airflow/dags/__pycache__/
+airflow/plugins/__pycache__/
+
+# Local volumes
+postgres/postgres-data/
+sqlserver/data/
+
+# Misc
+.DS_Store
+.env

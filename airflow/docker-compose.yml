@@ -1,0 +1,77 @@
+x-airflow-common: &airflow-common
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: airflow-mssql:2.10.5   
+  environment:
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: "postgresql+psycopg2://eduardo:Admin1234567@192.168.19.110:5432/airflow"
+
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
+    AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "True"
+
+    AIRFLOW__CORE__FERNET_KEY: p3J5yWry0ZPqfXv2xyjhV7SmLtW6hMbr_LfIK-RR8BI=
+
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./logs:/opt/airflow/logs
+    - ./plugins:/opt/airflow/plugins
+
+  user: "50000:50000"
+  restart: always
+
+services:
+  airflow-init:
+    <<: *airflow-common
+    container_name: airflow-2-10-init
+    restart: "no"
+    entrypoint: /bin/bash
+    command: -c "
+      echo '==== INICIANDO AIRFLOW (2.10.5) ====' && \
+      airflow db migrate && \
+      echo '==== CRIANDO USUÁRIO ADMIN ====' && \
+      airflow users create \
+        --role Admin \
+        --username eduardo \
+        --password 'Admin@123' \
+        --firstname 'Eduardo' \
+        --lastname 'Admin' \
+        --email 'eduardo@example.com' || echo 'Usuário já existe, seguindo...' && \
+      
+      echo '==== CONNECTION MSSQL (mantida) ====' && \
+      airflow connections add mssql_adventureworks \
+        --conn-type mssql \
+        --conn-host 192.168.19.110 \
+        --conn-login airflow \
+        --conn-password 'Admin12345678' \
+        --conn-schema AdventureWorks2019 \
+        --conn-port 1433 || echo 'Connection mssql_adventureworks já existe, seguindo...' && \
+
+      echo '==== CRIANDO CONNECTION POSTGRES postgres_etl ====' && \
+      airflow connections add postgres_etl \
+        --conn-type postgres \
+        --conn-host 192.168.19.110 \
+        --conn-login eduardo \
+        --conn-password 'Admin1234567' \
+        --conn-schema etl \
+        --conn-port 5432 || echo 'Connection postgres_etl já existe, seguindo...' && \
+      
+      echo '==== airflow-init FINALIZADO ===='
+      "
+
+  airflow-webserver:
+    <<: *airflow-common
+    container_name: airflow-2-10-webserver
+    command: webserver
+    depends_on:
+      - airflow-init
+    ports:
+      - "8080:8080"
+
+  airflow-scheduler:
+    <<: *airflow-common
+    container_name: airflow-2-10-scheduler
+    command: scheduler
+    depends_on:
+      - airflow-init
